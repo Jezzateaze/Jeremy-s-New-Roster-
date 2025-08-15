@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shift Roster & Pay Calculator</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Shift Roster & Pay Calculator</h1>
+    <div class="controls">
+      <button id="prevMonthBtn" title="Previous Month">◀</button>
+      <div class="month-picker">
+        <select id="monthSelect"></select>
+        <select id="yearSelect"></select>
+      </div>
+      <button id="nextMonthBtn" title="Next Month">▶</button>
+      <button id="resetTemplateBtn" class="secondary" title="Apply your default weekly pattern to this month">Apply Default Pattern</button>
+      <button id="saveBtn" class="secondary">Save</button>
+      <button id="printBtn" class="secondary">Print</button>
+<button id="printLayoutsBtn" class="secondary">Print Layouts</button>
+      <button id="exportCsvBtn" class="secondary">Export CSV</button>
+      <button id="exportWeeklyBtn" class="secondary">Weekly Pay Report</button>
+      <button id="templateStyleBtn" class="secondary" title="Toggle template-style calendar view">Template Style</button>
+      <button id="importPhBtn" class="secondary" title="Mark QLD (Brisbane) 2025 public holidays in this month">Import QLD 2025 PH (Brisbane)</button>
+      <button id="settingsBtn" class="secondary">Settings</button>
+      <button id="phMgrBtn" class="secondary">PH Manager</button>
+      <button id="phSyncBtn" class="secondary" title="Fetch latest QLD public holidays online">Sync QLD PH (Online)</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sidebar">
+      <h2>Staff</h2>
+      <div id="staffList"></div>
+      <div class="row">
+        <input id="newStaffName" type="text" placeholder="Add staff name" />
+        <button id="addStaffBtn">Add</button>
+      </div>
+
+      <h2>Rates</h2>
+      <div id="ratesView"></div>
+
+      <h2>Legend</h2>
+      <ul class="legend">
+        <li><span class="dot day"></span> Weekday Daytime</li>
+        <li><span class="dot evening"></span> Weekday Evening</li>
+        <li><span class="dot night"></span> Weekday Night</li>
+        <li><span class="dot sat"></span> Saturday</li>
+        <li><span class="dot sun"></span> Sunday</li>
+        <li><span class="dot ph"></span> Public Holiday</li>
+        <li><span class="dot sleep"></span> Sleepover</li>
+      </ul>
+    </section>
+
+    <section class="calendar-section">
+      <div class="calendar-header">
+        <div class="dow">Mon</div>
+        <div class="dow">Tue</div>
+        <div class="dow">Wed</div>
+        <div class="dow">Thu</div>
+        <div class="dow">Fri</div>
+        <div class="dow">Sat</div>
+        <div class="dow">Sun</div>
+      </div>
+      <div id="calendar" class="calendar-grid"></div>
+    </section>
+
+    <section class="inspector">
+      <h2>Selected Day</h2>
+      <div id="selectedDateLabel">—</div>
+      <label class="ph-toggle">
+        <input type="checkbox" id="publicHolidayToggle" />
+        Mark this day as a Public Holiday (full day)
+      </label>
+<div id="phPartDayWrap" class="row">
+  <label>Part-day PH start<input type="time" id="phStart" step="60" value="18:00"></label>
+  <label>Part-day PH end<input type="time" id="phEnd" step="60" value="23:59"></label>
+  <button id="applyPhWindowBtn" class="secondary" title="Apply part-day PH window to this day">Apply PH Window</button>
+</div>
+      <div id="shiftList"></div>
+      <div class="row">
+        <button id="addShiftBtn">Add Shift</button>
+        <button id="addSleepoverBtn" class="secondary">Add Sleepover</button>
+      </div>
+      <div id="dayTotals"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div id="weekTotals"></div>
+    <div id="staffTotals"></div>
+  </footer>
+
+  <dialog id="shiftDialog">
+    <form method="dialog" id="shiftForm">
+      <h3 id="shiftDialogTitle">Edit Shift</h3>
+      <label>Staff
+        <select id="shiftStaff"></select>
+      </label>
+      <label>Start
+        <input id="shiftStart" type="time" step="60" required />
+      </label>
+      <label>End
+        <input id="shiftEnd" type="time" step="60" required />
+      </label>
+      <label>Type
+        <select id="shiftType">
+          <option value="regular">Regular</option>
+          <option value="sleepover">Sleepover</option>
+        </select>
+      </label>
+      <div id="sleepoverExtraWrap" class="hide">
+        <label>Extra awake hours (beyond included 2h)
+          <input id="sleepoverExtra" type="number" min="0" step="0.25" value="0" />
+        </label>
+      </div>
+      <div class="row space-between">
+        <button id="deleteShiftBtn" type="button" class="danger">Delete</button>
+        <div>
+          <button value="cancel" class="secondary">Cancel</button>
+          <button id="saveShiftBtn" value="default">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="cellTemplate">
+    <div class="cell">
+      <div class="cell-head">
+        <div class="date"></div>
+        <label class="ph-pill">
+          <input type="checkbox" class="ph-checkbox" />
+          PH
+        </label>
+      </div>
+      <div class="shifts"></div>
+      <div class="cell-total"></div>
+    </div>
+  </template>
+
+<dialog id="settingsDialog">
+  <form method="dialog" id="settingsForm">
+    <h3>Settings — Pay Rules</h3>
+    <p>Choose Flat mode (your custom flat rates) or SCHADS Award mode (2025–2026 rules). Weekly overtime applies per staff for Mon–Sun weeks. Sleepover allowance does not count as hours; only worked hours (incl. extra awake time) do.</p>
+    <label>Pay mode<select id="payModeSelect"><option value="flat">Flat (custom)</option><option value="schads">SCHADS Award</option></select></label>
+<label>Sleepover option<select id="sleepoverMode"><option value="flat">$175/night (flat)</option><option value="schads">$60.02/night (SCHADS)</option></select></label>
+<label>Enable weekly overtime <input type="checkbox" id="otEnabled"></label>
+    <label>Base hours before OT (e.g., 38)
+      <input type="number" id="otBase" min="0" step="0.25" value="0">
+    </label>
+    <label>Tier 1 multiplier (e.g., 1.5)
+      <input type="number" id="otTier1Mul" min="1" step="0.1" value="1.5">
+    </label>
+    <label>Tier 1 threshold hours above base (e.g., 2)
+      <input type="number" id="otTier1Hrs" min="0" step="0.25" value="2">
+    </label>
+    <label>Tier 2 multiplier (e.g., 2.0)
+      <input type="number" id="otTier2Mul" min="1" step="0.1" value="2">
+    </label>
+    <div class="row space-between">
+      <button value="cancel" class="secondary">Close</button>
+      <button id="saveSettingsBtn">Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="phMgrDialog">
+  <form method="dialog" id="phMgrForm">
+    <h3>Public Holiday Manager</h3>
+    <p>Paste dates (YYYY-MM-DD), one per line. Click Import to mark them.</p>
+    <textarea id="phBulk" rows="8" style="width:100%;background:#0f1622;color:#e5eef7;border:1px solid #223049;border-radius:8px;"></textarea>
+    <div class="row space-between">
+      <button value="cancel" class="secondary">Close</button>
+      <button id="phImportBtn">Import</button>
+    </div>
+  </form>
+</dialog>
+  <script src="app.js"></script>
+</body>
+</html>
